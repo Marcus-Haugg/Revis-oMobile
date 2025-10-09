@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
 import * as SQLite from 'expo-sqlite';
+import { useState, useEffect } from "react";
 
 const db = SQLite.openDatabaseSync('atividades.db');
 db.execSync(`
@@ -19,13 +20,23 @@ function getAtividades() {
   return db.getAllSync('SELECT * FROM atividades')
 };
 
+function getAtividadesById(id) {
+  const [atividades] = db.getAllSync('SELECT * FROM atividades WHERE id = ?', [id]);
+  return atividades;
+}
+
 function insertAtividades(atividade, duracaoMin, categoria) {
   db.runSync("INSERT INTO atividades (atividade, duracaoMin, categoria) VALUES (?,?,?)", [
     atividade,
     duracaoMin,
-    categoria
+    categoria,
 
   ]);
+};
+
+function updateAtividades(id, atividade, duracaoMin, categoria){
+  db.runSync('UPDATE atividades SET atividade = ?, duracaoMin = ?, categoria = ? WHERE id = ?',
+    [atividade, duracaoMin, categoria, id] )
 }
 
 function deleteAllAtividades() {
@@ -44,6 +55,7 @@ export default function Atividade() {
   const [duracaoMin, setDuracaomin] = useState("");
   const [categoria, setCategoria] = useState("");
   const [atividades, setAtividades] = useState([]);
+  const [editaId, setEditaId] = useState(null);
 
   function Salvar() {
     if (!atividade.trim() || !duracaoMin.trim() || !categoria.trim()) return;
@@ -69,6 +81,31 @@ export default function Atividade() {
     carregarAtividades();
 
   }
+
+  function editarAtividades(id){
+     const atividadeSelecionada  = getAtividadesById(id);
+     if (!atividadeSelecionada) return;
+     setAtividade(atividadeSelecionada.atividade);
+     setDuracaomin(atividadeSelecionada.duracaoMin);
+     setCategoria(atividadeSelecionada.categoria);
+     setEditaId(id);
+  }
+
+  function atualizarAtividades(){
+    const novaAtividade = atividade.trim();
+    const novaDuracao = parseFloat(duracaoMin);
+    const novaCategoria  = categoria.trim();
+    if (!novaAtividade || !novaDuracao || !novaCategoria || !editaId) return;
+    updateAtividades(editaId, atividade, duracaoMin, categoria);
+    setAtividade("");
+    setDuracaomin("");
+    setCategoria("");
+    setEditaId(null);
+    carregarAtividades();
+  }
+
+  useEffect(() => {  carregarAtividades();
+  }, []);
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
@@ -106,7 +143,8 @@ export default function Atividade() {
       </View>
 
       <View style={estilos.containerBotao}>
-        <Button title="Salvar" onPress={Salvar} />
+        <Button title="Salvar" onPress={Salvar}  />
+        <Button title= "Atualizar" onPress={atualizarAtividades}/>
         <Button title="Apagar todas as atividades" onPress={limparTudo} color="#F44336" />
         <Button title="Mostra atividades cadastradas" onPress={carregarAtividades} color="#4CAF50" />
       </View>
@@ -120,6 +158,7 @@ export default function Atividade() {
               -{item.atividade} | {item.duracaoMin} | R$ {item.categoria}
             </Text>
             <Button title="X" color="#F44336" onPress={() => excluirAtividades(item.id)} />
+             <Button title="E" onPress={() => editarAtividades(item.id)} />  
           </View>)}
       />
 
