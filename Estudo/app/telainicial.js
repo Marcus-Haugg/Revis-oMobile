@@ -101,10 +101,23 @@ export default function Estudos() {
   }
 
   function atualizarContatos() {
+    if (editaId === null){
+      Alert.alert("Atenção", "Nenhum contato selecionado para atualizar.");
+    return;
+    }
     const novoNome = nome.trim();
     const novoTelefone = telefone.trim();
     const novaOperadora = operadora.trim();
     const novaRegiao = regiao.trim();
+    if (!novoNome || !novoTelefone || !novaOperadora || !novaRegiao) {
+    Alert.alert("Erro", "Preencha todos os campos antes de atualizar!");
+    return;
+  }
+    updateContatos(editaId, novoNome, novoTelefone, novaOperadora, novaRegiao);
+    setNome("");
+    setTelefone("");
+    setOperadora("");
+    setRegiao("");
     setEditaId(null);
     carregarContatos();
   }
